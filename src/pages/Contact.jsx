@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import Seo from "../components/Seo";
 import { trackEvent } from "../lib/analytics";
 import { apiFetch } from "../lib/api";
+import { FaWhatsapp } from "react-icons/fa6";
 import { contactInfo, pillars } from "../data/content";
 import { useDiagnosticModal } from "../context/DiagnosticModalContext";
 
@@ -86,10 +87,17 @@ export default function Contact() {
               </dt>
               <dd className="mt-1">
                 <a
-                  href={contactInfo.phoneHref}
-                  className="font-display text-lg font-bold text-ink hover:text-lagune-dark"
+                  href={contactInfo.whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Écrire sur WhatsApp"
+                  aria-label={`Écrire à digyo sur WhatsApp au ${contactInfo.phone}`}
+                  className="inline-flex items-center gap-3 font-display text-lg font-bold text-ink hover:text-lagune-dark"
                 >
                   {contactInfo.phone}
+                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-[#25D366] text-white">
+                    <FaWhatsapp className="h-5 w-5" aria-hidden="true" />
+                  </span>
                 </a>
               </dd>
             </div>

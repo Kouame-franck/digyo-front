@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { FaFacebook, FaInstagram, FaLinkedin, FaTiktok } from "react-icons/fa6";
 import Logo from "./Logo";
+import { FaWhatsapp } from "react-icons/fa6";
 import { contactInfo } from "../data/content";
 import { openConsentBanner } from "../lib/analytics";
 
@@ -46,8 +47,16 @@ export default function Footer() {
           <ul className="mt-4 space-y-2.5 text-sm text-on-panel/80">
             <li>{contactInfo.city}</li>
             <li>
-              <a href={contactInfo.phoneHref} className="hover:text-lagune-panel">
+              <a
+                href={contactInfo.whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Écrire sur WhatsApp"
+                aria-label={`Écrire à digyo sur WhatsApp au ${contactInfo.phone}`}
+                className="inline-flex items-center gap-2 hover:text-lagune-panel"
+              >
                 {contactInfo.phone}
+                <FaWhatsapp className="h-5 w-5 text-[#25D366]" aria-hidden="true" />
               </a>
             </li>
             <li>

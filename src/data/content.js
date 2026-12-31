@@ -362,6 +362,7 @@ export const contactInfo = {
   email: "contact@digyo.pro",
   phone: "+225 05 46 07 68 59",
   phoneHref: "tel:+2250546076859",
+  whatsappHref: "https://wa.me/2250546076859",
   city: "Abidjan, Côte d'Ivoire",
   address: "Abidjan, Cocody Angré, à 100 m du nouveau CHU, Côte d'Ivoire",
   socials: [
