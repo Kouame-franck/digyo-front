@@ -92,11 +92,16 @@ export default function Contact() {
                   rel="noopener noreferrer"
                   title="Écrire sur WhatsApp"
                   aria-label={`Écrire à digyo sur WhatsApp au ${contactInfo.phone}`}
-                  className="inline-flex items-center gap-3 font-display text-lg font-bold text-ink hover:text-lagune-dark"
+                  className="group inline-block"
                 >
-                  {contactInfo.phone}
-                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-[#25D366] text-white">
-                    <FaWhatsapp className="h-5 w-5" aria-hidden="true" />
+                  <span className="flex items-center gap-3 font-display text-lg font-bold text-ink group-hover:text-lagune-dark">
+                    {contactInfo.phone}
+                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-[#25D366] text-white">
+                      <FaWhatsapp className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                  </span>
+                  <span className="mt-1 block text-sm text-ink/70 group-hover:underline">
+                    Écrivez-nous sur WhatsApp
                   </span>
                 </a>
               </dd>

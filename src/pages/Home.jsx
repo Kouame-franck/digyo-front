@@ -4,7 +4,8 @@ import Reveal from "../components/Reveal";
 import HeroIllustration from "../components/HeroIllustration";
 import ValeurIcon from "../components/ValeurIcon";
 import Seo, { DEFAULT_TITLE, DEFAULT_DESCRIPTION } from "../components/Seo";
-import { pillars, values, process, partners, reperesTransformation } from "../data/content";
+import { FaWhatsapp } from "react-icons/fa6";
+import { contactInfo, pillars, values, process, partners, reperesTransformation } from "../data/content";
 import ReperesCarousel from "../components/ReperesCarousel";
 import { useDiagnosticModal } from "../context/DiagnosticModalContext";
 
@@ -43,8 +44,15 @@ export default function Home() {
               <Button type="button" variant="accent" onClick={openDiagnosticModal}>
                 Diagnostiquer mon activité
               </Button>
-              <Button to="/services" variant="ghostLight">
-                Voir nos offres
+              <Button
+                href={contactInfo.whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Écrire sur WhatsApp"
+                variant="ghostLight"
+              >
+                <FaWhatsapp className="h-5 w-5 text-[#25D366]" aria-hidden="true" />
+                Nous contacter
               </Button>
             </div>
           </div>
