@@ -46,6 +46,11 @@ export default function Footer() {
           <ul className="mt-4 space-y-2.5 text-sm text-on-panel/80">
             <li>{contactInfo.city}</li>
             <li>
+              <a href={contactInfo.phoneHref} className="hover:text-lagune-panel">
+                {contactInfo.phone}
+              </a>
+            </li>
+            <li>
               <a href={`mailto:${contactInfo.email}`} className="hover:text-lagune-panel">
                 {contactInfo.email}
               </a>

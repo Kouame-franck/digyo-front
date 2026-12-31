@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import Modal from "./Modal";
+import ChampTelephone from "./ChampTelephone";
 import { apiFetch } from "../lib/api";
+import { controlerTelephone, telephoneAEnvoyer, useReglesTelephone } from "../lib/useReglesTelephone";
 import {
   clienteleOptions,
   annualRevenueOptions,
@@ -28,6 +30,7 @@ const emptyForm = {
   expectations: "",
   address: "",
   phone: "",
+  pays: "CI",
   contactMethod: "ecrit",
   availability: [],
   acceptPhysicalAudit: false,
@@ -182,6 +185,8 @@ export default function DeepDiagnosticModal({ open, onClose, profile, onSubmitte
   const [stepIndex, setStepIndex] = useState(0);
   const [form, setForm] = useState(emptyForm);
   const [stepError, setStepError] = useState("");
+  const [phoneError, setPhoneError] = useState("");
+  const regles = useReglesTelephone(open);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -191,6 +196,7 @@ export default function DeepDiagnosticModal({ open, onClose, profile, onSubmitte
       setStepIndex(0);
       setForm(emptyForm);
       setStepError("");
+      setPhoneError("");
       setError("");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -204,6 +210,15 @@ export default function DeepDiagnosticModal({ open, onClose, profile, onSubmitte
     if (!stepIsComplete(stepIndex, form)) {
       setStepError("Merci de compléter tous les champs de cette section avant de continuer.");
       return;
+    }
+    if (stepIndex === 3) {
+      const erreur = controlerTelephone(regles, form.phone, form.pays);
+      setPhoneError(erreur);
+      if (erreur) {
+        setStepError("");
+        document.getElementById("diag-telephone")?.focus();
+        return;
+      }
     }
     setStepError("");
     setStepIndex((i) => Math.min(i + 1, STEPS.length - 1));
@@ -225,7 +240,7 @@ export default function DeepDiagnosticModal({ open, onClose, profile, onSubmitte
     try {
       const data = await apiFetch("/api/client-profile/deep-diagnostic", {
         method: "POST",
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, phone: telephoneAEnvoyer(regles, form.phone, form.pays) }),
       });
       onSubmitted(data.profile);
       setMode("sent");
@@ -418,15 +433,22 @@ export default function DeepDiagnosticModal({ open, onClose, profile, onSubmitte
                       className={inputClass}
                     />
                   </Field>
-                  <Field label="Téléphone">
-                    <input
-                      type="tel"
-                      value={form.phone}
-                      onChange={set("phone")}
-                      placeholder="Ex. 07 00 00 00 00"
-                      className={inputClass}
+                  <div>
+                    <label htmlFor="diag-telephone" className="text-sm font-semibold text-ink">Téléphone</label>
+                    <ChampTelephone
+                      id="diag-telephone"
+                      regles={regles}
+                      pays={form.pays}
+                      valeur={form.phone}
+                      onChange={({ pays, valeur }) => {
+                        if (valeur === form.phone && pays === form.pays) return;
+                        setForm((f) => ({ ...f, pays, phone: valeur }));
+                        setPhoneError("");
+                      }}
+                      onBlur={() => form.phone && setPhoneError(controlerTelephone(regles, form.phone, form.pays))}
+                      erreur={phoneError}
                     />
-                  </Field>
+                  </div>
                 </div>
                 <label className="block">
                   <span className="text-sm font-semibold text-ink">Comment souhaitez-vous échanger avec notre équipe ?</span>
@@ -498,6 +520,7 @@ export default function DeepDiagnosticModal({ open, onClose, profile, onSubmitte
                 </button>
               ) : (
                 <button
+                  key="envoyer"
                   type="submit"
                   disabled={submitting}
                   className="rounded-md bg-lagune px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-lagune-hover disabled:opacity-60"
@@ -638,7 +661,7 @@ function ReviewStep({ form, onEditStep }) {
       title: "Échange avec l'équipe",
       items: [
         { label: "Adresse", value: form.address },
-        { label: "Téléphone", value: form.phone },
+        { label: "Téléphone", value: `${form.phone} (${form.pays})` },
         { label: "Mode d'échange", value: labelFor(contactMethodOptions, form.contactMethod) },
         { label: "Disponibilités", value: form.availability.join(", ") },
         { label: "Audit physique", value: form.acceptPhysicalAudit ? "Accepté si nécessaire" : "Non souhaité" },

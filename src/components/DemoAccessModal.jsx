@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import Modal from "./Modal";
-import ChampTelephone, { useReglesTelephone } from "./ChampTelephone";
+import ChampTelephone from "./ChampTelephone";
 import { apiFetch } from "../lib/api";
 import { trackEvent } from "../lib/analytics";
 import { erreurEmail, suggestionEmail } from "../lib/email";
+import { controlerTelephone, telephoneAEnvoyer, useReglesTelephone } from "../lib/useReglesTelephone";
 
 const VIDE = { nom: "", email: "", telephone: "", pays: "CI" };
 
@@ -38,8 +39,7 @@ export default function DemoAccessModal({ open, onClose, productName = "s-school
   function controler(champ) {
     if (champ === "nom") return form.nom.trim().length < 2 ? "Indiquez votre nom." : "";
     if (champ === "email") return erreurEmail(form.email);
-    if (regles) return regles.erreurTelephone(form.telephone, form.pays);
-    return form.telephone ? "" : "Indiquez votre numéro de téléphone.";
+    return controlerTelephone(regles, form.telephone, form.pays);
   }
 
   // En quittant un champ : pas de reproche sur un champ encore vide.
@@ -59,7 +59,7 @@ export default function DemoAccessModal({ open, onClose, productName = "s-school
     setErreur("");
     if (montrerErreurs({ nom: controler("nom"), email: controler("email"), telephone: controler("telephone") })) return;
     setEnvoi(true);
-    const telephone = regles ? regles.versE164(form.telephone, form.pays) : form.telephone;
+    const telephone = telephoneAEnvoyer(regles, form.telephone, form.pays);
     apiFetch("/api/demo/acceder", { method: "POST", body: JSON.stringify({ ...form, telephone }) })
       .then((data) => {
         setAcces(data);

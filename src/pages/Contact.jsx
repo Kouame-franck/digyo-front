@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useLocation } from "react-router-dom";
 import Seo from "../components/Seo";
 import { trackEvent } from "../lib/analytics";
+import { apiFetch } from "../lib/api";
 import { contactInfo, pillars } from "../data/content";
 import { useDiagnosticModal } from "../context/DiagnosticModalContext";
 
@@ -30,16 +31,11 @@ export default function Contact() {
     setError(null);
     setSending(true);
     try {
-      const res = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
-      if (!res.ok) throw new Error();
+      await apiFetch("/api/contact", { method: "POST", body: JSON.stringify(form) });
       setSubmitted(true);
       trackEvent("generate_lead", { lead_source: "contact", service: form.service || "non précisé" });
-    } catch {
-      setError("Une erreur est survenue, réessayez dans un instant.");
+    } catch (err) {
+      setError(err.data?.champ ? err.message : "Une erreur est survenue, réessayez dans un instant.");
     } finally {
       setSending(false);
     }
@@ -84,6 +80,19 @@ export default function Contact() {
           </div>
 
           <dl className="mt-10 space-y-6">
+            <div>
+              <dt className="text-xs font-bold uppercase tracking-wide text-ink/40">
+                Téléphone
+              </dt>
+              <dd className="mt-1">
+                <a
+                  href={contactInfo.phoneHref}
+                  className="font-display text-lg font-bold text-ink hover:text-lagune-dark"
+                >
+                  {contactInfo.phone}
+                </a>
+              </dd>
+            </div>
             <div>
               <dt className="text-xs font-bold uppercase tracking-wide text-ink/40">
                 Email

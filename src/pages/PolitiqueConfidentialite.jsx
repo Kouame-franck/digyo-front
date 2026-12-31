@@ -252,7 +252,7 @@ export default function PolitiqueConfidentialite() {
                 <a href={`mailto:${contactInfo.email}`} className="text-lagune-dark hover:underline">
                   {contactInfo.email}
                 </a>
-                {" "}— par téléphone au +225 05 46 07 68 59 — ou par courrier à DIGYO,{" "}
+                {" "}— par téléphone au {contactInfo.phone} — ou par courrier à DIGYO,{" "}
                 {contactInfo.address}.
               </p>
             </div>

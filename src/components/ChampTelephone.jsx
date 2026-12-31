@@ -2,19 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 const sansAccents = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-// Règles de numérotation, chargées à la première ouverture. `null` tant qu'elles n'arrivent pas (ou
-// si le réseau les refuse) : le champ reste utilisable avec +225, le serveur vérifie de toute façon.
-export function useReglesTelephone(actif) {
-  const [regles, setRegles] = useState(null);
-  useEffect(() => {
-    if (!actif || regles) return;
-    let monte = true;
-    import("../lib/telephone").then((m) => monte && setRegles(m)).catch(() => {});
-    return () => { monte = false; };
-  }, [actif, regles]);
-  return regles;
-}
-
+// `regles` vient de useReglesTelephone() (lib/useReglesTelephone.js).
 export default function ChampTelephone({ id, regles, pays, valeur, onChange, onBlur, erreur }) {
   const [ouvert, setOuvert] = useState(false);
   const [recherche, setRecherche] = useState("");

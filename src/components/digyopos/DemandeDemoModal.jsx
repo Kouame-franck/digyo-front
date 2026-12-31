@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react";
 import Modal from "../Modal";
+import ChampTelephone from "../ChampTelephone";
+import { apiFetch } from "../../lib/api";
+import { erreurEmail, suggestionEmail } from "../../lib/email";
+import { controlerTelephone, telephoneAEnvoyer, useReglesTelephone } from "../../lib/useReglesTelephone";
 import { trackEvent } from "../../lib/analytics";
 
 // Demande de démonstration digyo-pos : passe par la route de contact du site (/api/contact), qui
 // enregistre le message, prévient digyo par email et le pousse dans la console. Les champs propres
-// au commerce (activité, boutiques, caisses) sont rassemblés dans le message.
-const VIDE = { nom: "", email: "", telephone: "", commerce: "", activite: "", boutiques: "1", caisses: "1" };
+// au commerce (activité, boutiques, caisses) sont rassemblés dans le message ; le serveur vérifie le
+// téléphone puis l'ajoute en dernière ligne.
+const VIDE = { nom: "", email: "", telephone: "", pays: "CI", commerce: "", activite: "", boutiques: "1", caisses: "1" };
 const champ =
   "mt-2 w-full rounded-xl border border-ink/15 bg-surface px-4 py-2.5 text-sm text-ink outline-none focus:border-lagune focus:ring-2 focus:ring-lagune/20";
 
@@ -14,40 +19,65 @@ export default function DemandeDemoModal({ open, onClose, emplacement }) {
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState("");
   const [envoye, setEnvoye] = useState(false);
+  const [erreurs, setErreurs] = useState({}); // { telephone, email }
+  const regles = useReglesTelephone(open);
+  const suggestion = suggestionEmail(form.email);
 
   useEffect(() => {
     if (open) {
       setEnvoi(false);
       setErreur("");
       setEnvoye(false);
+      setErreurs({});
     }
   }, [open]);
 
-  const maj = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const maj = (k) => (e) => {
+    setForm((f) => ({ ...f, [k]: e.target.value }));
+    if (erreurs[k]) setErreurs((x) => ({ ...x, [k]: "" }));
+  };
+  const controler = (k) =>
+    k === "email" ? erreurEmail(form.email) : controlerTelephone(regles, form.telephone, form.pays);
+  const controlerSortie = (k) => () => {
+    if (form[k].trim()) setErreurs((x) => ({ ...x, [k]: controler(k) }));
+  };
+
+  function montrerErreurs(nouvelles) {
+    setErreurs(nouvelles);
+    const premier = ["telephone", "email"].find((k) => nouvelles[k]);
+    if (premier) document.getElementById(`demo-pos-${premier}`)?.focus();
+    return Boolean(premier);
+  }
 
   async function envoyer(e) {
     e.preventDefault();
-    setEnvoi(true);
     setErreur("");
+    if (montrerErreurs({ telephone: controler("telephone"), email: controler("email") })) return;
+    setEnvoi(true);
     const message = [
       "Demande de démonstration digyo-pos",
       `Commerce : ${form.commerce || "non précisé"}`,
       `Activité : ${form.activite || "non précisée"}`,
       `Boutiques : ${form.boutiques} · Caisses : ${form.caisses}`,
-      `Téléphone : ${form.telephone}`,
     ].join("\n");
     try {
-      const r = await fetch("/api/contact", {
+      await apiFetch("/api/contact", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: form.nom, email: form.email, service: "digyo-pos (démonstration)", message }),
+        body: JSON.stringify({
+          name: form.nom,
+          email: form.email,
+          service: "digyo-pos (démonstration)",
+          message,
+          telephone: telephoneAEnvoyer(regles, form.telephone, form.pays),
+          pays: form.pays,
+        }),
       });
-      if (!r.ok) throw new Error();
       setEnvoye(true);
       setForm(VIDE);
       trackEvent("generate_lead", { lead_source: "demo", product: "digyo-pos", location: emplacement });
-    } catch {
-      setErreur("L'envoi n'a pas abouti. Réessayez dans un instant, ou écrivez-nous depuis la page Contact.");
+    } catch (err) {
+      if (err.data?.champ) montrerErreurs({ [err.data.champ]: err.message });
+      else setErreur("L'envoi n'a pas abouti. Réessayez dans un instant, ou écrivez-nous depuis la page Contact.");
     } finally {
       setEnvoi(false);
     }
@@ -96,14 +126,51 @@ export default function DemandeDemoModal({ open, onClose, emplacement }) {
               <span className="text-sm font-semibold text-ink">Nom complet</span>
               <input required value={form.nom} onChange={maj("nom")} className={champ} placeholder="Votre nom" />
             </label>
-            <label className="block">
-              <span className="text-sm font-semibold text-ink">Téléphone</span>
-              <input type="tel" required value={form.telephone} onChange={maj("telephone")} className={champ} placeholder="07 00 00 00 00" />
-            </label>
-            <label className="block">
-              <span className="text-sm font-semibold text-ink">Email</span>
-              <input type="email" required value={form.email} onChange={maj("email")} className={champ} placeholder="vous@exemple.com" />
-            </label>
+            <div className="sm:col-span-2">
+              <label htmlFor="demo-pos-telephone" className="text-sm font-semibold text-ink">Téléphone</label>
+              <ChampTelephone
+                id="demo-pos-telephone"
+                regles={regles}
+                pays={form.pays}
+                valeur={form.telephone}
+                onChange={({ pays, valeur }) => {
+                  if (valeur === form.telephone && pays === form.pays) return;
+                  setForm((f) => ({ ...f, pays, telephone: valeur }));
+                  setErreurs((x) => ({ ...x, telephone: "" }));
+                }}
+                onBlur={controlerSortie("telephone")}
+                erreur={erreurs.telephone}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label htmlFor="demo-pos-email" className="text-sm font-semibold text-ink">Email</label>
+              <input
+                id="demo-pos-email"
+                type="email"
+                required
+                autoComplete="email"
+                value={form.email}
+                onChange={maj("email")}
+                onBlur={controlerSortie("email")}
+                aria-invalid={Boolean(erreurs.email)}
+                className={erreurs.email ? champ.replace("border-ink/15", "border-red-400") : champ}
+                placeholder="vous@exemple.com"
+              />
+              {erreurs.email && <p className="mt-1.5 text-xs text-red-600">{erreurs.email}</p>}
+              {suggestion && (
+              <p className="mt-1.5 text-xs text-ink/70">
+                Vouliez-vous dire{" "}
+                <button
+                  type="button"
+                  onClick={() => maj("email")({ target: { value: suggestion } })}
+                  className="font-semibold text-lagune-dark underline"
+                >
+                  {suggestion}
+                </button>{" "}
+                ?
+              </p>
+              )}
+            </div>
             <label className="block">
               <span className="text-sm font-semibold text-ink">Nom du commerce</span>
               <input value={form.commerce} onChange={maj("commerce")} className={champ} placeholder="Facultatif" />

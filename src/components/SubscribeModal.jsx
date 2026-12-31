@@ -2,9 +2,12 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Modal from "./Modal";
 import PaymentUnavailableModal from "./PaymentUnavailableModal";
+import ChampTelephone from "./ChampTelephone";
 import { apiFetch } from "../lib/api";
 import { ouvrirWidgetKadevPay } from "../lib/kadevpay";
 import { trackEvent } from "../lib/analytics";
+import { erreurEmail, suggestionEmail } from "../lib/email";
+import { controlerTelephone, telephoneAEnvoyer, useReglesTelephone } from "../lib/useReglesTelephone";
 
 // Money Fusion validé le 2026-09-04 (lien https://pay.moneyfusion.net/digyo/... approuvé,
 // premiers tests effectués avec succès depuis la console). Repasser à false si le paiement en
@@ -15,6 +18,7 @@ const initialForm = {
   fullName: "",
   email: "",
   phone: "",
+  pays: "CI",
   institution: "",
   ville: "",
 };
@@ -34,7 +38,10 @@ export default function SubscribeModal({ open, onClose, product, plans, initialP
   const [error, setError] = useState("");
   const [showPaymentUnavailable, setShowPaymentUnavailable] = useState(false);
   const [emailError, setEmailError] = useState("");
+  const [phoneError, setPhoneError] = useState("");
   const [checkingEmail, setCheckingEmail] = useState(false);
+  const regles = useReglesTelephone(open);
+  const suggestion = suggestionEmail(form.email);
   // La console publie une offre distincte par cycle ("starter" / "starter-annuel") : la carte
   // met en avant l'annuel, c'est ici que le visiteur arbitre réellement mensuel vs annuel.
   const [cycle, setCycle] = useState("annuel");
@@ -55,6 +62,7 @@ export default function SubscribeModal({ open, onClose, product, plans, initialP
       setQuantite(1);
       setShowPaymentUnavailable(false);
       setEmailError("");
+      setPhoneError("");
       setCheckingEmail(false);
     }
   }, [open, initialPlanId, plans]);
@@ -96,7 +104,13 @@ export default function SubscribeModal({ open, onClose, product, plans, initialP
   // l'étape paiement.
   async function handleInfoSubmit(e) {
     e.preventDefault();
-    setEmailError("");
+    const erreurs = { email: erreurEmail(form.email), phone: controlerTelephone(regles, form.phone, form.pays) };
+    setEmailError(erreurs.email);
+    setPhoneError(erreurs.phone);
+    if (erreurs.email || erreurs.phone) {
+      document.getElementById(erreurs.email ? "abo-email" : "abo-telephone")?.focus();
+      return;
+    }
     setCheckingEmail(true);
     try {
       const data = await apiFetch(`/api/sschool-signup/email-disponible?email=${encodeURIComponent(form.email)}`);
@@ -137,7 +151,8 @@ export default function SubscribeModal({ open, onClose, product, plans, initialP
           nom: form.institution,
           ville: form.ville,
           responsableNom: form.fullName,
-          responsableTelephone: form.phone,
+          responsableTelephone: telephoneAEnvoyer(regles, form.phone, form.pays),
+          pays: form.pays,
           responsableEmail: form.email,
         }),
       });
@@ -328,12 +343,15 @@ export default function SubscribeModal({ open, onClose, product, plans, initialP
               placeholder="Votre nom"
             />
           </label>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className="text-sm font-semibold text-ink">Email</span>
+          <div className="space-y-4">
+            <div>
+              <label htmlFor="abo-email" className="text-sm font-semibold text-ink">Email</label>
               <input
+                id="abo-email"
                 type="email"
                 required
+                autoComplete="email"
+                onBlur={() => form.email.trim() && setEmailError((x) => x || erreurEmail(form.email))}
                 value={form.email}
                 onChange={(e) => {
                   updateForm("email", e.target.value);
@@ -347,18 +365,39 @@ export default function SubscribeModal({ open, onClose, product, plans, initialP
                 placeholder="vous@etablissement.com"
               />
               {emailError && <p className="mt-1.5 text-xs text-red-600">{emailError}</p>}
-            </label>
-            <label className="block">
-              <span className="text-sm font-semibold text-ink">Téléphone (Mobile Money)</span>
-              <input
-                type="tel"
-                required
-                value={form.phone}
-                onChange={(e) => updateForm("phone", e.target.value)}
-                className="mt-2 w-full rounded-xl border border-ink/15 px-4 py-2.5 text-sm text-ink outline-none focus:border-lagune focus:ring-2 focus:ring-lagune/20"
-                placeholder="07 00 00 00 00"
+              {suggestion && (
+              <p className="mt-1.5 text-xs text-ink/70">
+                Vouliez-vous dire{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    updateForm("email", suggestion);
+                    setEmailError("");
+                  }}
+                  className="font-semibold text-lagune-dark underline"
+                >
+                  {suggestion}
+                </button>{" "}
+                ?
+              </p>
+              )}
+            </div>
+            <div>
+              <label htmlFor="abo-telephone" className="text-sm font-semibold text-ink">Téléphone (Mobile Money)</label>
+              <ChampTelephone
+                id="abo-telephone"
+                regles={regles}
+                pays={form.pays}
+                valeur={form.phone}
+                onChange={({ pays, valeur }) => {
+                  if (valeur === form.phone && pays === form.pays) return;
+                  setForm((f) => ({ ...f, pays, phone: valeur }));
+                  setPhoneError("");
+                }}
+                onBlur={() => form.phone && setPhoneError(controlerTelephone(regles, form.phone, form.pays))}
+                erreur={phoneError}
               />
-            </label>
+            </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">

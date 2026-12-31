@@ -44,8 +44,8 @@ export default function MentionsLegales() {
                 <li>Gérant et directeur de la publication&nbsp;: M. KOUAME Kouadio Franck Hervé</li>
                 <li>
                   Téléphone&nbsp;:{" "}
-                  <a href="tel:+2250546076859" className="text-lagune-dark hover:underline">
-                    +225 05 46 07 68 59
+                  <a href={contactInfo.phoneHref} className="text-lagune-dark hover:underline">
+                    {contactInfo.phone}
                   </a>
                 </li>
                 <li>
