@@ -63,8 +63,8 @@ export const saasProducts = [
     // via /api/sschool-signup/offres (voir SaasDetail.jsx). Un repli statique afficherait des
     // prix inventés dès que la console est injoignable — on préfère annoncer l'indisponibilité.
     liveOffers: true,
-    // Un seul compte s-school partagé sert de démo à tous les visiteurs (voir
-    // DemoAccessModal.jsx) — le formulaire ne fait que capturer le lead avant de le révéler.
+    // Chaque visiteur reçoit un accès personnel de 24 h à la même école de démonstration (voir
+    // DemoAccessModal.jsx) — le formulaire capture le lead avant de le révéler.
     demoAccess: true,
     // Captures de l'école de démonstration (02/10/2026) : accueil, encaissements, liste des élèves.
     images: ["/sschool/accueil.jpg", "/sschool/paiements.jpg", "/sschool/secretariat.jpg"],
