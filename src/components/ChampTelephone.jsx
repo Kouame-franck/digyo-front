@@ -10,6 +10,7 @@ export default function ChampTelephone({ id, regles, pays, valeur, onChange, onB
   const racine = useRef(null);
   const saisie = useRef(null);
   const liste = useRef(null);
+  const panneau = useRef(null);
 
   const indicatif = regles?.PAYS.find((p) => p.code === pays)?.indicatif ?? "225";
   const resultats = useMemo(() => {
@@ -32,6 +33,17 @@ export default function ChampTelephone({ id, regles, pays, valeur, onChange, onB
   useEffect(() => {
     if (ouvert) liste.current?.children[actif]?.scrollIntoView({ block: "nearest" });
   }, [ouvert, actif]);
+
+  // La liste s'ouvre souvent en bas d'une fenêtre qui défile : on l'amène entière à l'écran,
+  // et de nouveau quand le clavier du téléphone réduit la place (recherche en haut, liste dessous).
+  useEffect(() => {
+    if (!ouvert) return;
+    panneau.current?.scrollIntoView({ block: "nearest" });
+    const clavierTactile = () => panneau.current?.scrollIntoView({ block: "start" });
+    const vue = window.visualViewport;
+    vue?.addEventListener("resize", clavierTactile);
+    return () => vue?.removeEventListener("resize", clavierTactile);
+  }, [ouvert]);
 
   function basculer() {
     setRecherche("");
@@ -129,10 +141,11 @@ export default function ChampTelephone({ id, regles, pays, valeur, onChange, onB
       </div>
 
       {ouvert && (
-        <div className="mt-2 overflow-hidden rounded-xl border border-ink/15 bg-surface" onKeyDown={clavier}>
+        <div ref={panneau} className="mt-2 scroll-my-4 overflow-hidden rounded-xl border border-ink/15 bg-surface" onKeyDown={clavier}>
           <input
             type="text"
-            autoFocus
+            // Au doigt, le clavier ne s'ouvre que si on touche la recherche : il cacherait la liste.
+            autoFocus={window.matchMedia("(pointer: fine)").matches}
             value={recherche}
             onChange={(e) => { setRecherche(e.target.value); setActif(0); }}
             aria-label="Rechercher un pays"
